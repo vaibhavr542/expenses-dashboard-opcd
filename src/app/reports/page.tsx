@@ -11,8 +11,8 @@ export default function ReportsPage() {
           Cost Report
         </h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          Live pivot: rows = colleges + Transit + General, columns = sub
-          categories, cells = sum of amount.
+          Live pivot with filters and charts: colleges + Transit + Grand
+          Finale + General × sub categories.
         </p>
       </div>
       <CostReportTable />

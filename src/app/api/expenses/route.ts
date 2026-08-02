@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { uploadBillFile } from "@/lib/drive";
 import { isGoogleConfigured } from "@/lib/google-auth";
 import { appendExpense, getExpenses } from "@/lib/sheets";
+import { COST_ATTRIBUTION_TYPES } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -67,7 +68,8 @@ export async function POST(request: NextRequest) {
       amount: number;
       costAttributionType: string;
       collegeName?: string;
-      city?: string;
+      transitFrom?: string;
+      transitTo?: string;
       description: string;
       billDriveLink?: string;
     };
@@ -84,7 +86,8 @@ export async function POST(request: NextRequest) {
         amount: Number(form.get("amount")),
         costAttributionType: String(form.get("costAttributionType") ?? ""),
         collegeName: String(form.get("collegeName") ?? ""),
-        city: String(form.get("city") ?? ""),
+        transitFrom: String(form.get("transitFrom") ?? ""),
+        transitTo: String(form.get("transitTo") ?? ""),
         description: String(form.get("description") ?? ""),
       };
     } else {
@@ -107,6 +110,17 @@ export async function POST(request: NextRequest) {
     }
 
     if (
+      !COST_ATTRIBUTION_TYPES.includes(
+        body.costAttributionType as (typeof COST_ATTRIBUTION_TYPES)[number]
+      )
+    ) {
+      return NextResponse.json(
+        { error: "Invalid Cost Attribution Type." },
+        { status: 400 }
+      );
+    }
+
+    if (
       body.costAttributionType === "College" &&
       !body.collegeName?.trim()
     ) {
@@ -116,14 +130,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (
-      body.costAttributionType === "Transit" &&
-      !body.city?.trim()
-    ) {
-      return NextResponse.json(
-        { error: "City is required when Cost Attribution Type is Transit." },
-        { status: 400 }
-      );
+    if (body.costAttributionType === "Transit") {
+      const from = body.transitFrom?.trim() ?? "";
+      const to = body.transitTo?.trim() ?? "";
+      if (!from || !to) {
+        return NextResponse.json(
+          {
+            error:
+              "Transit From and Transit To are required when Cost Attribution Type is Transit.",
+          },
+          { status: 400 }
+        );
+      }
+      if (from === to) {
+        return NextResponse.json(
+          { error: "Transit From and Transit To must be different." },
+          { status: 400 }
+        );
+      }
     }
 
     if (

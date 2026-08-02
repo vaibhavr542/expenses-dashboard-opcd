@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { isGoogleConfigured } from "@/lib/google-auth";
-import { buildCostPivot } from "@/lib/report";
 import { getConfig, getExpenses } from "@/lib/sheets";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/**
+ * Returns raw expenses + config lists so the client can pivot/filter live.
+ */
 export async function GET() {
   try {
     if (!isGoogleConfigured()) {
@@ -16,13 +18,13 @@ export async function GET() {
     }
 
     const [config, expenses] = await Promise.all([getConfig(), getExpenses()]);
-    const pivot = buildCostPivot(
-      expenses,
-      config.colleges,
-      config.subCategories
-    );
 
-    return NextResponse.json({ pivot, expenseCount: expenses.length });
+    return NextResponse.json({
+      expenses,
+      colleges: config.colleges,
+      subCategories: config.subCategories,
+      expenseCount: expenses.length,
+    });
   } catch (error) {
     console.error("GET /api/reports/cost", error);
     return NextResponse.json(

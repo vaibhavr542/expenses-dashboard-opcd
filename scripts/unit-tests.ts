@@ -39,7 +39,7 @@ describe("reimbursement defaults", () => {
 });
 
 describe("buildExpenseFields", () => {
-  it("clears college for General and does not require city", () => {
+  it("clears college and transit for General", () => {
     const fields = buildExpenseFields({
       submittedBy: "A",
       subCategory: "Travel",
@@ -47,13 +47,32 @@ describe("buildExpenseFields", () => {
       amount: 100,
       costAttributionType: "General",
       collegeName: "Should Clear",
-      city: "Optional City",
+      transitFrom: "Delhi",
+      transitTo: "Jaipur",
       description: "x",
     });
     assert.equal(fields.collegeName, "");
-    assert.equal(fields.city, "Optional City");
+    assert.equal(fields.transitFrom, "");
+    assert.equal(fields.transitTo, "");
     assert.equal(fields.approvalRequired, false);
     assert.equal(fields.reimbursementStatus, "N/A");
+  });
+
+  it("clears college and transit for Grand Finale", () => {
+    const fields = buildExpenseFields({
+      submittedBy: "A",
+      subCategory: "Travel",
+      paymentSource: "Company Finance",
+      amount: 100,
+      costAttributionType: "Grand Finale",
+      collegeName: "Should Clear",
+      transitFrom: "Delhi",
+      transitTo: "Jaipur",
+      description: "x",
+    });
+    assert.equal(fields.collegeName, "");
+    assert.equal(fields.transitFrom, "");
+    assert.equal(fields.transitTo, "");
   });
 
   it("keeps college only for College attribution", () => {
@@ -65,13 +84,31 @@ describe("buildExpenseFields", () => {
       amount: 6000,
       costAttributionType: "College",
       collegeName: "IIT Delhi",
-      city: "Delhi",
+      transitFrom: "Delhi",
       description: "x",
     });
     assert.equal(fields.collegeName, "IIT Delhi");
+    assert.equal(fields.transitFrom, "");
     assert.equal(fields.approvalRequired, true);
     assert.equal(fields.approvalStatus, "Pending");
     assert.equal(fields.reimbursementStatus, "Owed");
+  });
+
+  it("keeps transit route for Transit attribution", () => {
+    const fields = buildExpenseFields({
+      submittedBy: "A",
+      subCategory: "Travel",
+      paymentSource: "Company Finance",
+      amount: 2000,
+      costAttributionType: "Transit",
+      collegeName: "IIT Delhi",
+      transitFrom: "Delhi",
+      transitTo: "Jaipur",
+      description: "x",
+    });
+    assert.equal(fields.collegeName, "");
+    assert.equal(fields.transitFrom, "Delhi");
+    assert.equal(fields.transitTo, "Jaipur");
   });
 });
 
@@ -137,7 +174,8 @@ function stubExpense(partial: Partial<Expense>): Expense {
     amount: 100,
     costAttributionType: "College",
     collegeName: "College A",
-    city: "",
+    transitFrom: "",
+    transitTo: "",
     description: "x",
     billDriveLink: "",
     approvalRequired: false,
@@ -152,7 +190,7 @@ function stubExpense(partial: Partial<Expense>): Expense {
 }
 
 describe("report helpers", () => {
-  it("pivots amounts by college and category", () => {
+  it("pivots amounts by college, transit, grand finale, and general", () => {
     const pivot = buildCostPivot(
       [
         stubExpense({ amount: 100, collegeName: "College A", subCategory: "Food" }),
@@ -160,7 +198,15 @@ describe("report helpers", () => {
           amount: 50,
           costAttributionType: "Transit",
           collegeName: "",
+          transitFrom: "Delhi",
+          transitTo: "Jaipur",
           subCategory: "Travel",
+        }),
+        stubExpense({
+          amount: 75,
+          costAttributionType: "Grand Finale",
+          collegeName: "",
+          subCategory: "Food",
         }),
         stubExpense({
           amount: 25,
@@ -175,8 +221,49 @@ describe("report helpers", () => {
 
     assert.equal(pivot.amounts["College A"]["Food"], 100);
     assert.equal(pivot.amounts["Transit"]["Travel"], 50);
+    assert.equal(pivot.amounts["Grand Finale"]["Food"], 75);
     assert.equal(pivot.amounts["General"]["Food"], 25);
-    assert.equal(pivot.grandTotal, 175);
+    assert.equal(pivot.grandTotal, 250);
+    assert.deepEqual(pivot.transitRoutes, [
+      { route: "Delhi → Jaipur", total: 50 },
+    ]);
+    assert.ok(pivot.rowLabels.includes("Grand Finale"));
+    assert.equal(
+      pivot.byBucket.find((b) => b.name === "Grand Finale")?.value,
+      75
+    );
+  });
+
+  it("filters by attribution type and college", () => {
+    const pivot = buildCostPivot(
+      [
+        stubExpense({ amount: 100, collegeName: "College A", subCategory: "Food" }),
+        stubExpense({
+          amount: 40,
+          collegeName: "College B",
+          subCategory: "Food",
+        }),
+        stubExpense({
+          amount: 50,
+          costAttributionType: "Transit",
+          collegeName: "",
+          transitFrom: "Delhi",
+          transitTo: "Jaipur",
+          subCategory: "Travel",
+        }),
+      ],
+      ["College A", "College B"],
+      ["Food", "Travel"],
+      {
+        colleges: ["College A"],
+        attributionTypes: ["College", "Transit"],
+      }
+    );
+
+    assert.equal(pivot.amounts["College A"]["Food"], 100);
+    assert.equal(pivot.amounts["College B"]["Food"], 0);
+    assert.equal(pivot.amounts["Transit"]["Travel"], 50);
+    assert.equal(pivot.grandTotal, 150);
   });
 
   it("groups reimbursements by payee", () => {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { applyApprove } from "@/lib/business-logic";
 import { isGoogleConfigured } from "@/lib/google-auth";
+import { isDesignatedReviewer } from "@/lib/reviewers";
 import { getExpenses, updateExpenseRow } from "@/lib/sheets";
 
 export const runtime = "nodejs";
@@ -27,6 +28,13 @@ export async function POST(
       return NextResponse.json(
         { error: "reviewerName is required." },
         { status: 400 }
+      );
+    }
+
+    if (!isDesignatedReviewer(reviewerName)) {
+      return NextResponse.json(
+        { error: "Not authorized as a reviewer." },
+        { status: 403 }
       );
     }
 

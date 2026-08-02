@@ -4,7 +4,11 @@ export type PaymentSource =
   | "Company Finance"
   | "Individual";
 
-export type CostAttributionType = "College" | "Transit" | "General";
+export type CostAttributionType =
+  | "College"
+  | "Transit"
+  | "Grand Finale"
+  | "General";
 
 export type ApprovalStatus =
   | "Not Required"
@@ -36,7 +40,8 @@ export interface Expense {
   amount: number;
   costAttributionType: string;
   collegeName: string;
-  city: string;
+  transitFrom: string;
+  transitTo: string;
   description: string;
   billDriveLink: string;
   approvalRequired: boolean;
@@ -57,7 +62,8 @@ export interface ExpenseInput {
   amount: number;
   costAttributionType: string;
   collegeName?: string;
-  city?: string;
+  transitFrom?: string;
+  transitTo?: string;
   description: string;
   billDriveLink?: string;
 }
@@ -77,11 +83,12 @@ export interface ExpenseUpdates {
   billDriveLink?: string;
   paymentSourceName?: string;
   collegeName?: string;
-  city?: string;
+  transitFrom?: string;
+  transitTo?: string;
   description?: string;
 }
 
-/** Column letters A–R map 1:1 with these fields. */
+/** Column letters A–S map 1:1 with these fields. */
 export const EXPENSE_HEADERS = [
   "Expense ID",
   "Timestamp",
@@ -92,7 +99,8 @@ export const EXPENSE_HEADERS = [
   "Amount",
   "Cost Attribution Type",
   "College Name",
-  "City",
+  "Transit From",
+  "Transit To",
   "Description",
   "Bill Drive Link",
   "Approval Required",
@@ -106,5 +114,19 @@ export const EXPENSE_HEADERS = [
 export const COST_ATTRIBUTION_TYPES: CostAttributionType[] = [
   "College",
   "Transit",
+  "Grand Finale",
   "General",
 ];
+
+/** Format a transit route label for reports. */
+export function formatTransitRoute(
+  transitFrom: string,
+  transitTo: string
+): string {
+  const from = transitFrom.trim();
+  const to = transitTo.trim();
+  if (from && to) return `${from} → ${to}`;
+  if (from) return from;
+  if (to) return to;
+  return "(Unspecified route)";
+}

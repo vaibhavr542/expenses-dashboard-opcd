@@ -14,7 +14,7 @@ import { EXPENSE_HEADERS } from "./types";
 const CONFIG_TAB = "Config";
 const EXPENSES_TAB = "Expenses";
 
-/** Column index map for Expenses (0-based). */
+/** Column index map for Expenses (0-based). A–S. */
 const COL = {
   expenseId: 0,
   timestamp: 1,
@@ -25,15 +25,16 @@ const COL = {
   amount: 6,
   costAttributionType: 7,
   collegeName: 8,
-  city: 9,
-  description: 10,
-  billDriveLink: 11,
-  approvalRequired: 12,
-  approvalStatus: 13,
-  approvedBy: 14,
-  approvalDate: 15,
-  reimbursementStatus: 16,
-  reimbursementPaidDate: 17,
+  transitFrom: 9,
+  transitTo: 10,
+  description: 11,
+  billDriveLink: 12,
+  approvalRequired: 13,
+  approvalStatus: 14,
+  approvedBy: 15,
+  approvalDate: 16,
+  reimbursementStatus: 17,
+  reimbursementPaidDate: 18,
 } as const;
 
 let sheetsClient: sheets_v4.Sheets | null = null;
@@ -67,7 +68,8 @@ function rowToExpense(row: string[], rowNumber: number): Expense {
     amount: parseAmount(cell(row, COL.amount)),
     costAttributionType: cell(row, COL.costAttributionType),
     collegeName: cell(row, COL.collegeName),
-    city: cell(row, COL.city),
+    transitFrom: cell(row, COL.transitFrom),
+    transitTo: cell(row, COL.transitTo),
     description: cell(row, COL.description),
     billDriveLink: cell(row, COL.billDriveLink),
     approvalRequired: parseBool(cell(row, COL.approvalRequired)),
@@ -149,7 +151,7 @@ export async function getExpenses(filter?: ExpenseFilter): Promise<Expense[]> {
 
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId,
-    range: `${EXPENSES_TAB}!A2:R`,
+    range: `${EXPENSES_TAB}!A2:S`,
   });
 
   const rows = res.data.values ?? [];
@@ -193,7 +195,8 @@ function expenseToRowValues(expense: {
   amount: number;
   costAttributionType: string;
   collegeName: string;
-  city: string;
+  transitFrom: string;
+  transitTo: string;
   description: string;
   billDriveLink: string;
   approvalRequired: boolean;
@@ -213,7 +216,8 @@ function expenseToRowValues(expense: {
     expense.amount,
     expense.costAttributionType,
     expense.collegeName,
-    expense.city,
+    expense.transitFrom,
+    expense.transitTo,
     expense.description,
     expense.billDriveLink,
     expense.approvalRequired ? "TRUE" : "FALSE",
@@ -249,7 +253,8 @@ export async function appendExpense(
     amount: input.amount,
     costAttributionType: input.costAttributionType.trim(),
     collegeName: computed.collegeName,
-    city: computed.city,
+    transitFrom: computed.transitFrom,
+    transitTo: computed.transitTo,
     description: input.description.trim(),
     billDriveLink: input.billDriveLink?.trim() ?? "",
     approvalRequired: computed.approvalRequired,
@@ -262,7 +267,7 @@ export async function appendExpense(
 
   await sheets.spreadsheets.values.append({
     spreadsheetId,
-    range: `${EXPENSES_TAB}!A:R`,
+    range: `${EXPENSES_TAB}!A:S`,
     valueInputOption: "USER_ENTERED",
     insertDataOption: "INSERT_ROWS",
     requestBody: {
@@ -290,7 +295,8 @@ const UPDATE_FIELD_TO_COL: Record<keyof ExpenseUpdates, number> = {
   billDriveLink: COL.billDriveLink,
   paymentSourceName: COL.paymentSourceName,
   collegeName: COL.collegeName,
-  city: COL.city,
+  transitFrom: COL.transitFrom,
+  transitTo: COL.transitTo,
   description: COL.description,
 };
 
@@ -350,7 +356,7 @@ export async function ensureExpenseHeaders(): Promise<void> {
 
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId,
-    range: `${EXPENSES_TAB}!A1:R1`,
+    range: `${EXPENSES_TAB}!A1:S1`,
   });
 
   const existing = res.data.values?.[0] ?? [];
@@ -358,7 +364,7 @@ export async function ensureExpenseHeaders(): Promise<void> {
 
   await sheets.spreadsheets.values.update({
     spreadsheetId,
-    range: `${EXPENSES_TAB}!A1:R1`,
+    range: `${EXPENSES_TAB}!A1:S1`,
     valueInputOption: "RAW",
     requestBody: {
       values: [[...EXPENSE_HEADERS]],

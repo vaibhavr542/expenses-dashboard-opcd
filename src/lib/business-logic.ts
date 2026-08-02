@@ -25,7 +25,8 @@ export function buildExpenseFields(input: ExpenseInput): {
   reimbursementStatus: string;
   paymentSourceName: string;
   collegeName: string;
-  city: string;
+  transitFrom: string;
+  transitTo: string;
 } {
   const approvalRequired = computeApprovalRequired(input.amount);
   const paymentSourceName =
@@ -34,16 +35,16 @@ export function buildExpenseFields(input: ExpenseInput): {
       : (input.paymentSourceName ?? "").trim();
 
   let collegeName = "";
-  let city = input.city?.trim() ?? "";
+  let transitFrom = "";
+  let transitTo = "";
 
   if (input.costAttributionType === "College") {
     collegeName = input.collegeName?.trim() ?? "";
   } else if (input.costAttributionType === "Transit") {
-    city = input.city?.trim() ?? "";
-  } else {
-    // General: college not relevant; city optional
-    collegeName = "";
+    transitFrom = input.transitFrom?.trim() ?? "";
+    transitTo = input.transitTo?.trim() ?? "";
   }
+  // Grand Finale / General: no college or transit fields
 
   return {
     approvalRequired,
@@ -51,7 +52,8 @@ export function buildExpenseFields(input: ExpenseInput): {
     reimbursementStatus: computeReimbursementStatus(input.paymentSource),
     paymentSourceName,
     collegeName,
-    city,
+    transitFrom,
+    transitTo,
   };
 }
 

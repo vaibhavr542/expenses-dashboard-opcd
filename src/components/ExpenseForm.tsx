@@ -14,7 +14,8 @@ const emptyForm = {
   amount: "",
   costAttributionType: "",
   collegeName: "",
-  city: "",
+  transitFrom: "",
+  transitTo: "",
   description: "",
 };
 
@@ -53,18 +54,21 @@ export function ExpenseForm() {
     Number.isFinite(amountNum) && amountNum > APPROVAL_THRESHOLD;
 
   const showCollege = form.costAttributionType === "College";
-  const showCityRequired = form.costAttributionType === "Transit";
-  const showCityOptional =
-    form.costAttributionType === "General" ||
-    form.costAttributionType === "College";
+  const showTransit = form.costAttributionType === "Transit";
   const needsPayeeName = form.paymentSource !== "Company Finance";
+  const transitSame =
+    showTransit &&
+    form.transitFrom &&
+    form.transitTo &&
+    form.transitFrom === form.transitTo;
 
   const canSubmit = useMemo(() => {
     if (!form.submittedBy || !form.subCategory || !form.paymentSource) return false;
     if (!form.costAttributionType || !form.description) return false;
     if (!Number.isFinite(amountNum) || amountNum <= 0) return false;
     if (showCollege && !form.collegeName) return false;
-    if (showCityRequired && !form.city) return false;
+    if (showTransit && (!form.transitFrom || !form.transitTo)) return false;
+    if (transitSame) return false;
     if (needsPayeeName && form.paymentSource && !form.paymentSourceName.trim()) {
       return false;
     }
@@ -73,7 +77,8 @@ export function ExpenseForm() {
     form,
     amountNum,
     showCollege,
-    showCityRequired,
+    showTransit,
+    transitSame,
     needsPayeeName,
   ]);
 
@@ -93,10 +98,8 @@ export function ExpenseForm() {
       fd.set("amount", String(amountNum));
       fd.set("costAttributionType", form.costAttributionType);
       fd.set("collegeName", showCollege ? form.collegeName : "");
-      fd.set(
-        "city",
-        showCityRequired || showCityOptional ? form.city : ""
-      );
+      fd.set("transitFrom", showTransit ? form.transitFrom : "");
+      fd.set("transitTo", showTransit ? form.transitTo : "");
       fd.set("description", form.description);
       if (bill) fd.set("bill", bill);
 
@@ -247,6 +250,9 @@ export function ExpenseForm() {
                 costAttributionType: e.target.value,
                 collegeName:
                   e.target.value === "College" ? f.collegeName : "",
+                transitFrom:
+                  e.target.value === "Transit" ? f.transitFrom : "",
+                transitTo: e.target.value === "Transit" ? f.transitTo : "",
               }))
             }
             required
@@ -280,30 +286,48 @@ export function ExpenseForm() {
           </Field>
         )}
 
-        {(showCityRequired || showCityOptional) && (
-          <Field
-            label="City"
-            required={showCityRequired}
-            hint={showCityOptional ? "Optional" : undefined}
-          >
-            <select
-              className="field"
-              value={form.city}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, city: e.target.value }))
-              }
-              required={showCityRequired}
-            >
-              <option value="">
-                {showCityRequired ? "Select city" : "Select city (optional)"}
-              </option>
-              {config.cities.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </Field>
+        {showTransit && (
+          <>
+            <Field label="Transit From" required>
+              <select
+                className="field"
+                value={form.transitFrom}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, transitFrom: e.target.value }))
+                }
+                required
+              >
+                <option value="">Select city</option>
+                {config.cities.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Transit To" required>
+              <select
+                className="field"
+                value={form.transitTo}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, transitTo: e.target.value }))
+                }
+                required
+              >
+                <option value="">Select city</option>
+                {config.cities.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {transitSame && (
+              <p className="sm:col-span-2 text-xs font-medium text-red-700">
+                Transit From and Transit To must be different cities.
+              </p>
+            )}
+          </>
         )}
       </div>
 
