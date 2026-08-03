@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "tsx --test scripts/unit-tests.ts",
-    "test:google": "tsx scripts/test-google.ts"
+    "test:google": "tsx scripts/test-google.ts",
+    "import:backlog": "tsx scripts/import-backlog.ts"
   },
   "dependencies": {
     "googleapis": "^173.0.0",
